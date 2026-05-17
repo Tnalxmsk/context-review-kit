@@ -1,0 +1,60 @@
+{
+  "jira": {
+    "projectKeys": ["PROJECT"],
+    "issueKeyPattern": "[A-Z]+-[0-9]+",
+    "fields": [
+      "summary",
+      "description",
+      "status",
+      "issuetype",
+      "priority",
+      "assignee",
+      "labels",
+      "parent",
+      "subtasks",
+      "comment"
+    ],
+    "maxComments": 5
+  },
+  "github": {
+    "baseBranch": "develop",
+    "commentLanguage": "ko",
+    "postMode": "summary_and_inline"
+  },
+  "context": {
+    "reviewDocs": [
+      "AGENTS.md",
+      "docs/agent/**/*.md",
+      "docs/architecture/**/*.md",
+      "docs/decisions/ADR-*.md",
+      "packages/*/AGENTS.md"
+    ],
+    "ignoreDiffPatterns": ["package-lock.json", "dist/**", "coverage/**"],
+    "relatedContext": {
+      "alwaysInclude": [
+        "package.json",
+        "turbo.json",
+        "tsconfig.json",
+        ".github/workflows/ci.yml"
+      ],
+      "maxFiles": 24,
+      "maxBytesPerFile": 12000,
+      "maxTotalBytes": 120000
+    },
+    "maxDocBytes": 200000,
+    "maxBytesPerDoc": 24000,
+    "maxDiffBytes": 400000
+  },
+  "review": {
+    "mode": "diff",
+    "policyPath": "scripts/review/review-policy.md",
+    "priorities": [
+      "jira_scope",
+      "repo_convention",
+      "correctness",
+      "accessibility",
+      "type_safety",
+      "test_gap"
+    ]
+  }
+}

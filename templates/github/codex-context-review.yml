@@ -1,0 +1,93 @@
+name: Codex Context Review
+
+on:
+  pull_request_target:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+
+concurrency:
+  group: codex-context-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  codex-context-review:
+    name: Run Codex context review
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      GITHUB_TOKEN: ${{ github.token }}
+      JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+      JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+      JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+      CODEX_MODEL: ${{ vars.CODEX_MODEL || 'gpt-5.5' }}
+
+    steps:
+      - name: Checkout trusted base commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+
+      - name: Fetch pull request head for diff only
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin \
+            "+refs/pull/${{ github.event.pull_request.number }}/head:refs/remotes/pull/${{ github.event.pull_request.number }}/head"
+        shell: bash
+
+      - name: Build Codex review context
+        run: |
+          node scripts/review/build-context.mjs \
+            --config scripts/review/codex-review.config.json \
+            --pr-number "${{ github.event.pull_request.number }}" \
+            --repository "${{ github.repository }}" \
+            --branch "${{ github.head_ref }}" \
+            --base-sha "${{ github.event.pull_request.base.sha }}" \
+            --head-sha "${{ github.event.pull_request.head.sha }}" \
+            --out codex-prompt.md \
+            --metadata-out codex-review-context.json
+
+      - name: Run Codex structured review
+        id: run-codex
+        uses: openai/codex-action@main
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          prompt-file: codex-prompt.md
+          output-schema-file: scripts/review/codex-output-schema.json
+          output-file: codex-output.json
+          sandbox: read-only
+          model: ${{ env.CODEX_MODEL }}
+
+      - name: Inspect Codex output
+        if: ${{ always() }}
+        run: |
+          if [ -s codex-output.json ]; then
+            jq '.' codex-output.json || true
+          else
+            echo "codex-output.json is missing or empty"
+          fi
+        shell: bash
+
+      - name: Post Codex review comments
+        if: ${{ always() }}
+        run: |
+          node scripts/review/post-summary.mjs \
+            --review codex-output.json \
+            --context codex-review-context.json \
+            --pr-number "${{ github.event.pull_request.number }}" \
+            --repository "${{ github.repository }}"

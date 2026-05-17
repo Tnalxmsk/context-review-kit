@@ -1,0 +1,72 @@
+{
+  "jira": {
+    "projectKeys": ["PROJECT"],
+    "issueKeyPattern": "[A-Z]+-[0-9]+",
+    "fields": [
+      "summary",
+      "description",
+      "status",
+      "issuetype",
+      "priority",
+      "assignee",
+      "labels",
+      "parent",
+      "subtasks",
+      "comment"
+    ],
+    "maxComments": 5
+  },
+  "github": {
+    "baseBranch": "develop",
+    "commentLanguage": "ko",
+    "postMode": "summary_and_inline"
+  },
+  "context": {
+    "reviewDocs": [
+      "AGENTS.md",
+      "docs/agent/**/*.md",
+      "docs/code-quality.md",
+      "docs/architecture/**/*.md",
+      "docs/conventions/**/*.md",
+      "docs/workflows/pr-checklist.md",
+      "docs/decisions/ADR-*.md",
+      "packages/*/AGENTS.md"
+    ],
+    "ignoreDiffPatterns": [
+      "package-lock.json",
+      "dist/**",
+      "coverage/**",
+      ".turbo/**",
+      "node_modules/**"
+    ],
+    "relatedContext": {
+      "alwaysInclude": [
+        "package.json",
+        "turbo.json",
+        ".github/workflows/ci.yml",
+        ".github/workflows/codex-context-review.yml",
+        "scripts/review/codex-review.config.json",
+        "scripts/review/codex-output-schema.json",
+        "scripts/review/review-policy.md"
+      ],
+      "maxFiles": 24,
+      "maxBytesPerFile": 12000,
+      "maxTotalBytes": 120000
+    },
+    "maxDocBytes": 240000,
+    "maxBytesPerDoc": 28000,
+    "maxDiffBytes": 420000
+  },
+  "review": {
+    "mode": "related",
+    "policyPath": "scripts/review/review-policy.md",
+    "priorities": [
+      "jira_scope",
+      "repo_convention",
+      "correctness",
+      "accessibility",
+      "type_safety",
+      "test_gap"
+    ]
+  }
+}
